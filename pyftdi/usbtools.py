@@ -222,29 +222,33 @@ class UsbTools:
         """Release all devices, including handles opened during enumeration.
 
            :param devclass: optional class to only release devices of one type
-           :return: the count of device that have been released.
+           :return: number of distinct devices released.
         """
         with cls.Lock:
-            devices = {dev for dev, _ in cls.Devices.values()}
+            # PyUSB compares devices by location. After a fresh scan two
+            # equal wrappers may own separate handles at the same address.
+            devices = {id(dev): dev for dev, _ in cls.Devices.values()}
             for cached in cls.UsbDevices.values():
-                devices.update(cached)
+                devices.update((id(dev), dev) for dev in cached)
             released = set()
-            for device in devices:
+            for device in devices.values():
                 if devclass:
                     backend_dev = cls._get_backend_device(device)
                     if (backend_dev is None or
                             not isinstance(backend_dev, devclass)):
                         continue
                 dispose_resources(device)
-                released.add(device)
+                released.add(id(device))
             for devkey, (device, _) in list(cls.Devices.items()):
-                if device in released:
+                if id(device) in released:
                     del cls.Devices[devkey]
             for devkey, cached in list(cls.UsbDevices.items()):
-                cached.difference_update(released)
+                cached.difference_update([dev for dev in cached
+                                          if id(dev) in released])
                 if not cached:
                     del cls.UsbDevices[devkey]
-            return len(released)
+            # Count devices, even when several handles were closed for one.
+            return len({devices[key] for key in released})
 
     @classmethod
     def list_devices(cls, urlstr: str,

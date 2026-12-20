@@ -103,6 +103,23 @@ class MockUsbToolsTestCase(FtdiTestCase):
         self.assertIsNotNone(reopened._ctx.handle)
         UsbTools.release_all_devices()
 
+    def test_release_after_refresh(self):
+        """A fresh wrapper at the same USB address owns a separate handle."""
+        # pylint: disable=protected-access
+        UsbTools.release_all_devices()
+        pair = (0x403, 0x6014)
+        desc = UsbTools.find_all([pair])[0][0]
+        selected = UsbTools.get_device(desc)
+        UsbTools.find_all([pair], nocache=True)
+        cached = list(UsbTools.UsbDevices[pair])
+        self.assertIn(selected, cached)
+        self.assertTrue(all(dev is not selected for dev in cached))
+        devices = [selected, *cached]
+        self.assertTrue(all(dev._ctx.handle is not None for dev in devices))
+        self.assertEqual(UsbTools.release_all_devices(), 2)
+        self.assertTrue(all(dev._ctx.handle is None for dev in devices))
+        self.assertEqual(UsbTools.release_all_devices(), 0)
+
     def test_string(self):
         """Retrieve a string from its identifier."""
         ftdis = [(0x403, 0x6010)]
