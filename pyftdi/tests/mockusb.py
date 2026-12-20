@@ -414,23 +414,23 @@ class MockSimpleMpsseTestCase(FtdiTestCase):
         """SPI configuration forwards trace options and defaults to silent."""
         # pylint: disable=import-outside-toplevel
         from pyftdi.spi import SpiController
-        for option in ({}, {'tracer': False}, {'tracer': True},
-                       {'debug': True}):
-            with self.subTest(option=option):
-                spi = SpiController()
-                try:
-                    if any(option.values()):
-                        with self.assertLogs('pyftdi.mpsse.tracer',
-                                             level='DEBUG') as traces:
-                            spi.configure('ftdi:///1', **option)
-                        self.assertTrue(any('SET_BITS_LOW' in line
-                                            for line in traces.output))
-                    else:
-                        with self.assertNoLogs('pyftdi.mpsse.tracer',
-                                               level='DEBUG'):
-                            spi.configure('ftdi:///1', **option)
-                finally:
-                    spi.terminate()
+        # Reuse the controller to check that tracing ends on close.
+        spi = SpiController()
+        with self.assertLogs('pyftdi.mpsse.tracer', level='DEBUG') as traces:
+            for option in ({}, {'tracer': True}, {'tracer': False},
+                           {'debug': True}, {}):
+                with self.subTest(option=option):
+                    start = len(traces.output)
+                    try:
+                        spi.configure('ftdi:///1', **option)
+                        lines = traces.output[start:]
+                        if any(option.values()):
+                            self.assertTrue(any('SET_BITS_LOW' in line
+                                                for line in lines))
+                        else:
+                            self.assertFalse(lines)
+                    finally:
+                        spi.close()
 
 
 class MockSimpleGpioTestCase(FtdiTestCase):

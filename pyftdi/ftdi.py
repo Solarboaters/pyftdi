@@ -586,6 +586,7 @@ class Ftdi:
                     self._usb_dev.attach_kernel_driver(self._index - 1)
                 except (NotImplementedError, USBError):
                     pass
+            self._tracer = None
             self._usb_dev = None
             UsbTools.release_device(dev)
 
