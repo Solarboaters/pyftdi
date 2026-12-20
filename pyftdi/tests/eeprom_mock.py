@@ -388,8 +388,10 @@ class EepromReadMirrorTestCase(EepromMirrorFt4232hTestCase):
             eeprom = FtdiEeprom()
             eeprom.open(self.url)
             self.assertTrue(eeprom.is_mirroring_enabled)
-            eeprom.set_property('power_max', 100)
+            eeprom.set_manufacturer_name('MyCompany')
+            eeprom.set_product_name('MyProduct')
             eeprom.set_serial_number('REOPENED')
+            eeprom.set_property('power_max', 100)
             self.assertEqual(len(eeprom.data), eeprom.size)
             self._check_for_mirrored_eeprom_contents(eeprom)
             self.assertEqual(eeprom._ftdi.calc_eeprom_checksum(
@@ -400,6 +402,8 @@ class EepromReadMirrorTestCase(EepromMirrorFt4232hTestCase):
             eeprom = FtdiEeprom()
             eeprom.open(self.url)
             self.assertEqual(eeprom.power_max, 100)
+            self.assertEqual(eeprom.manufacturer, 'MyCompany')
+            self.assertEqual(eeprom.product, 'MyProduct')
             self.assertEqual(eeprom.serial, 'REOPENED')
         finally:
             eeprom.close()

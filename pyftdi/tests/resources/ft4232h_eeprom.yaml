@@ -15,4 +15,3 @@ devices:
     configurations:
       - interfaces:
         - repeat: 4
-
